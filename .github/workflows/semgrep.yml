@@ -7,9 +7,7 @@ name: Semgrep (reusable)
 #   - Semgrep is pinned and installed into a cached virtualenv, so most runs
 #     skip the ~40s `pip install`.
 #   - On pull requests Semgrep is diff-aware (--baseline-commit): only
-#     findings the PR introduces are reported. Pushes to main still run a
-#     full scan, which is what gets ingested into Stakker (unless the caller
-#     sets `stakker-ingest: false`, when no Stakker secrets are needed).
+#     findings the PR introduces are reported. Pushes to main run a full scan.
 #   - Gitleaks scans only the commits being added (PR range or push range).
 #     History was already scanned clean; workflow_dispatch scans everything.
 
@@ -17,21 +15,13 @@ on:
   workflow_call:
     inputs:
       semgrep:
-        description: Run the Semgrep scan (and Stakker ingest). Set false to run Gitleaks only.
+        description: Run the Semgrep scan. Set false to run Gitleaks only.
         type: boolean
         default: true
-      min-severity:
-        description: Minimum severity to ingest (error|warning|note|none)
-        type: string
-        default: warning
       stakker-ingest:
-        description: Send main-branch findings to Stakker (needs the STAKKER_* secrets)
+        description: No longer used (Stakker isn't in use). Kept so existing callers that pass it don't break; remove from callers, then here.
         type: boolean
-        default: true
-      stakker-cli-ref:
-        description: Git ref of stakker-cli to install (branch, tag, or SHA)
-        type: string
-        default: main
+        default: false
       semgrep-version:
         description: Semgrep release to install (pinned so the cached venv stays valid)
         type: string
@@ -44,13 +34,6 @@ on:
         description: 'Runner label(s) as JSON-encoded string. Single: ''"ubuntu-latest"''. Array: ''["self-hosted","ci"]''.'
         type: string
         default: '"ubuntu-latest"'
-    secrets:
-      STAKKER_CLI_PAT:
-        required: false
-      STAKKER_API_TOKEN:
-        required: false
-      STAKKER_API_URL:
-        required: false
 
 env:
   GITLEAKS_VERSION: 8.30.1
@@ -154,33 +137,3 @@ jobs:
           path: findings.sarif
           if-no-files-found: warn
 
-      - name: Setup Node
-        if: inputs.semgrep && inputs.stakker-ingest && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0 @ 2026-10-08
-        with:
-          node-version: '22'
-
-      - name: Install Stakker CLI
-        if: inputs.semgrep && inputs.stakker-ingest && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-        env:
-          PAT: ${{ secrets.STAKKER_CLI_PAT }}
-          REF: ${{ inputs.stakker-cli-ref }}
-        run: |
-          AUTH_B64=$(printf "x-access-token:%s" "$PAT" | base64 -w0)
-          CLI_DIR="${RUNNER_TEMP:-/tmp}/stakker-cli"
-          rm -rf "$CLI_DIR"
-          git -c "http.https://github.com/.extraheader=Authorization: Basic $AUTH_B64" \
-            clone --depth 1 --branch "$REF" https://github.com/johncbaker/stakker-cli.git "$CLI_DIR"
-          cd "$CLI_DIR"
-          npm install --no-audit --no-fund
-          npm install -g .
-
-      - name: Ingest findings into Stakker
-        if: inputs.semgrep && inputs.stakker-ingest && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-        env:
-          STAKKER_API_TOKEN: ${{ secrets.STAKKER_API_TOKEN }}
-          STAKKER_API_URL: ${{ secrets.STAKKER_API_URL }}
-        run: |
-          stakker semgrep ingest findings.sarif \
-            --repo ${{ github.repository }} \
-            --min-severity ${{ inputs.min-severity }}
