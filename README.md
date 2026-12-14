@@ -4,7 +4,7 @@ Reusable GitHub Actions workflows shared across all my projects.
 
 ## semgrep
 
-Runs Semgrep (and optionally Gitleaks) on every PR and push to `main` in a single job, uploads SARIF as an artifact, and on `main` pushes (and manual dispatches) ingests findings as Stakker tasks via `stakker-cli` (set `stakker-ingest: false` to skip that, and pass no Stakker secrets).
+Runs Semgrep and/or Gitleaks on every PR and push to `main` in a single job, and uploads the Semgrep SARIF as an artifact. Where Semgrep's cloud app already scans each PR, set `semgrep: false` to run Gitleaks only.
 
 ### Caller example
 
@@ -24,33 +24,26 @@ concurrency:
 
 jobs:
   call:
-    uses: johncbaker/ci-workflows/.github/workflows/semgrep.yml@main
-    secrets:
-      STAKKER_CLI_PAT: ${{ secrets.STAKKER_CLI_PAT }}
-      STAKKER_API_TOKEN: ${{ secrets.STAKKER_API_TOKEN }}
-      STAKKER_API_URL: ${{ secrets.STAKKER_API_URL }}
+    uses: johncbaker/ci-workflows/.github/workflows/semgrep.yml@v1
+    with:
+      semgrep: false
+      gitleaks: true
+      runs-on: '"avrea-ubuntu-24.04-2-vcpu"'
 ```
 
-### Required secrets (set at org or repo level)
-
-| Secret | Purpose |
-|---|---|
-| `STAKKER_CLI_PAT` | Fine-grained PAT with Contents: Read on `johncbaker/stakker-cli` (only with `stakker-ingest`) |
-| `STAKKER_API_TOKEN` | Stakker API token with `tasks:write` |
-| `STAKKER_API_URL` | Base URL of the Stakker API |
+No secrets needed.
 
 ### Inputs
 
 | Input | Default | Description |
 |---|---|---|
-| `min-severity` | `warning` | Minimum SARIF level to create a task for (`error`\|`warning`\|`note`\|`none`) |
-| `stakker-ingest` | `true` | Send `main` findings to Stakker; `false` needs no Stakker secrets |
-| `stakker-cli-ref` | `main` | Git ref of `stakker-cli` to install |
+| `semgrep` | `true` | Run the Semgrep scan; `false` runs Gitleaks only |
+| `stakker-ingest` | `false` | No longer used; kept so callers that still pass it don't break |
 | `semgrep-version` | `1.183.0` | Pinned Semgrep release, installed into a cached virtualenv |
 | `gitleaks` | `false` | Also run Gitleaks over the new commits (PR or push range) in the same job |
-| `runs-on` | Blacksmith 2 vCPU | Runner label(s) as a JSON string |
+| `runs-on` | `'"ubuntu-latest"'` | Runner label(s) as a JSON-encoded string |
 
-One job covers both scanners, so repos that also used a separate `gitleaks.yml` should pass `gitleaks: true` here and delete that file. On pull requests Semgrep is diff-aware (only new findings); pushes to `main` run a full scan for ingest.
+One job covers both scanners, so repos that also used a separate `gitleaks.yml` should pass `gitleaks: true` here and delete that file. On pull requests Semgrep is diff-aware (only new findings); pushes to `main` run a full scan.
 
 ## promote
 
@@ -85,6 +78,3 @@ Caller **must** grant `contents: write` — the reusable workflow force-pushes t
 | `target-branch` | `production` | Branch to force-push the tagged commit to. |
 | `runs-on` | `'"ubuntu-latest"'` | Runner label(s) as a JSON-encoded string. |
 
-## Stakker task transitions
-
-The former `stakker-transition`, `stakker-conflict-check` and `stakker-ci-failure` reusable workflows are gone. Stakker now receives these events from its GitHub App webhook (`POST /api/v1/webhooks/github` in stakker-api), so they cost no runner minutes. See `docs/github-app-webhooks.md` in stakker-api.
