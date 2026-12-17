@@ -1,5 +1,5 @@
 name: Jev check
-description: Run an app's Jev cases on its current model and on a new one, and fail if the new one breaks a case that passes today.
+description: Run an app's Jev cases on its current model and on a new one, and fail if the new one gets a case right less often than today.
 
 # The job sets up the app first (PHP, dependencies, any database) and passes the Jev key to this step as env.
 inputs:
