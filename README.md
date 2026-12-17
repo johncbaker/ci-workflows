@@ -80,7 +80,7 @@ Caller **must** grant `contents: write` — the reusable workflow force-pushes t
 
 ## jev-check
 
-An action that tries a new version of Jev (TypeSafe) before an app moves to it. It runs the app's own cases on the model the app uses now and on the new one, and fails if a case that passes today would break. The report is in the run's summary.
+An action that tries a new version of Jev (TypeSafe) before an app moves to it. It runs the app's own cases on the model the app uses now and on the new one, five times each because answers near a threshold can flip between identical requests, and fails if the new model gets a case right less often. The report is in the run's summary.
 
 Each repo keeps its cases beside the code they test, with a command that runs them through the app's real questions and thresholds. `jev-check/check.php` describes what the command must write. The cases must be made up, never real customer data.
 

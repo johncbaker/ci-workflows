@@ -11,6 +11,8 @@ jobs:
   jev-check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # The image the Laravel repos' jobs run in, where an action's path differs from the runner's.
+    container: ghcr.io/johncbaker/php-ci:8.5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
