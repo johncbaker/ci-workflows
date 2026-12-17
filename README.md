@@ -78,3 +78,38 @@ Caller **must** grant `contents: write` — the reusable workflow force-pushes t
 | `target-branch` | `production` | Branch to force-push the tagged commit to. |
 | `runs-on` | `'"ubuntu-latest"'` | Runner label(s) as a JSON-encoded string. |
 
+## jev-check
+
+An action that tries a new version of Jev (TypeSafe) before an app moves to it. It runs the app's own cases on the model the app uses now and on the new one, and fails if a case that passes today would break. The report is in the run's summary.
+
+Each repo keeps its cases beside the code they test, with a command that runs them through the app's real questions and thresholds. `jev-check/check.php` describes what the command must write. The cases must be made up, never real customer data.
+
+### Caller example
+
+```yaml
+name: Jev check
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: The version to try, e.g. jev-1.16.0
+        required: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      # ...set up the app...
+      - uses: johncbaker/ci-workflows/jev-check@<commit sha>
+        env:
+          TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
+        with:
+          model: ${{ inputs.model }}
+          command: php path/to/cases.php
+```
+
+It runs the same way on a laptop: `php jev-check/check.php jev-1.16.0 'php path/to/cases.php'` from the app's folder, with the key in the environment. After changing `check.php`, run `php jev-check/test.php`.

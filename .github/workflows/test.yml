@@ -1,0 +1,24 @@
+name: Test
+
+on:
+  pull_request:
+    paths: ['jev-check/**', '.github/workflows/test.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  jev-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: php jev-check/test.php
+      # The action itself, with a made-up result: no Jev call, no key.
+      - uses: ./jev-check
+        with:
+          model: jev-2.0.0
+          command: >-
+            php -r 'file_put_contents(getenv("JEV_RESULTS"), json_encode([["id" => "a", "pass" => true, "model" => getenv("JEV_MODEL") ?: "jev-1.0.0"]]));'
