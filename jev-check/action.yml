@@ -1,0 +1,20 @@
+name: Jev check
+description: Run an app's Jev cases on its current model and on a new one, and fail if the new one breaks a case that passes today.
+
+# The job sets up the app first (PHP, dependencies, any database) and passes the Jev key to this step as env.
+inputs:
+  model:
+    description: The versioned model to try, e.g. jev-1.16.0
+    required: true
+  command:
+    description: Runs the app's cases and writes the results to the file named in JEV_RESULTS (see check.php)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        MODEL: ${{ inputs.model }}
+        COMMAND: ${{ inputs.command }}
+      run: php "$GITHUB_ACTION_PATH/check.php" "$MODEL" "$COMMAND"
